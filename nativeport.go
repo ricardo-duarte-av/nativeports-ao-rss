@@ -34,6 +34,7 @@ type Detail struct {
 	Downloads   []Download
 	Video       string // YouTube embed URL
 	Screenshots []string
+	GitHub      string // the port's repo (from the download links or the description), if any
 }
 
 type Download struct {
@@ -208,6 +209,9 @@ func (s *NativePortSource) item(c Card, d *Detail, pd time.Time) Item {
 	li(&b, "Runs on", to)
 	li(&b, "Category", c.Category)
 	li(&b, "Downloads", c.Downloads)
+	if d.GitHub != "" {
+		fmt.Fprintf(&b, `<li><b>Source:</b> <a href="%s">%s</a></li>`, html.EscapeString(d.GitHub), html.EscapeString(strings.TrimPrefix(d.GitHub, "https://")))
+	}
 	for _, dl := range d.Downloads {
 		label := dl.Label
 		if dl.Size != "" {
@@ -231,10 +235,28 @@ func (s *NativePortSource) item(c Card, d *Detail, pd time.Time) Item {
 			cats = append(cats, v)
 		}
 	}
+	// One plain-text line for chat bots and the like: category · size · downloads · repo.
+	var sum []string
+	if c.Category != "" {
+		sum = append(sum, c.Category)
+	}
+	for _, dl := range d.Downloads {
+		if dl.Size != "" && !contains(sum, dl.Size) {
+			sum = append(sum, dl.Size)
+		}
+	}
+	if c.Downloads != "" {
+		sum = append(sum, c.Downloads+" downloads")
+	}
+	if d.GitHub != "" {
+		sum = append(sum, d.GitHub)
+	}
+
 	return Item{
 		GUID:        "nativeport:" + c.Token,
 		Title:       title,
 		Link:        link,
+		Summary:     strings.Join(sum, " · "),
 		Description: b.String(),
 		Image:       c.Logo,
 		Categories:  cats,
@@ -345,7 +367,25 @@ func ParseDetail(doc *xhtml.Node, base string) *Detail {
 		}
 		return true
 	})
+	d.GitHub = githubRepo(d)
 	return d
+}
+
+var githubURL = regexp.MustCompile(`https?://(?:www\.)?github\.com/([A-Za-z0-9_.-]+)/([A-Za-z0-9_.-]+)`)
+
+// githubRepo finds the port's GitHub repo, preferring the download links over the
+// description, and trims it to the repo root (no release path or tracking query).
+func githubRepo(d *Detail) string {
+	var texts []string
+	for _, dl := range d.Downloads {
+		texts = append(texts, dl.URL)
+	}
+	for _, t := range append(texts, d.About) {
+		if m := githubURL.FindStringSubmatch(t); m != nil {
+			return "https://github.com/" + m[1] + "/" + strings.TrimSuffix(m[2], ".git")
+		}
+	}
+	return ""
 }
 
 func tokenFromHref(href string) string {

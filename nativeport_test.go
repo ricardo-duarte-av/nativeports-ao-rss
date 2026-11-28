@@ -90,6 +90,24 @@ func TestParseDetail(t *testing.T) {
 	if len(d.Screenshots) != 2 || d.Screenshots[0] != "https://np.test/upload/screenshot/screen_0_x_20261127_173716.jpg" {
 		t.Errorf("screenshots = %v", d.Screenshots)
 	}
+	if d.GitHub != "https://github.com/x/y" {
+		t.Errorf("github = %q", d.GitHub)
+	}
+}
+
+func TestGitHubRepo(t *testing.T) {
+	for _, tc := range []struct {
+		d    Detail
+		want string
+	}{
+		{Detail{Downloads: []Download{{URL: "https://github.com/DeZer04/sb3utage-indo/releases/tag/v1.0.5?fbclid=abc"}}}, "https://github.com/DeZer04/sb3utage-indo"},
+		{Detail{Downloads: []Download{{URL: "https://www.mediafire.com/x"}}, About: "Fonte: https://github.com/a/b.git e mais"}, "https://github.com/a/b"},
+		{Detail{Downloads: []Download{{URL: "https://shrinkme.click/x"}}, About: "nada"}, ""},
+	} {
+		if got := githubRepo(&tc.d); got != tc.want {
+			t.Errorf("githubRepo(%+v) = %q, want %q", tc.d, got, tc.want)
+		}
+	}
 }
 
 func TestUploadTime(t *testing.T) {
@@ -118,6 +136,9 @@ func TestBuildAndRender(t *testing.T) {
 	a, b := items[0], items[1]
 	if a.Title != "Game A (PSvita → Android, PC)" || a.GUID != "nativeport:aaa" || a.Link != "https://np.test/jogo.php?token=aaa" {
 		t.Errorf("item a = %+v", a)
+	}
+	if a.Summary != "Luta · 1.8 GB · 375 downloads · https://github.com/x/y" {
+		t.Errorf("summary = %q", a.Summary)
 	}
 	if !strings.Contains(a.Description, "<p>First paragraph &amp; more.</p><p>Second paragraph.</p>") {
 		t.Errorf("description = %s", a.Description)

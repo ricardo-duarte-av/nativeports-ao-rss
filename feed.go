@@ -13,6 +13,7 @@ type Item struct {
 	GUID        string
 	Title       string
 	Link        string
+	Summary     string // one line of plain text (Atom <summary>)
 	Description string // HTML
 	Image       string
 	Categories  []string
@@ -148,6 +149,11 @@ type atomContent struct {
 	Value string `xml:",cdata"`
 }
 
+type atomText struct {
+	Type  string `xml:"type,attr"`
+	Value string `xml:",chardata"`
+}
+
 type atomEntry struct {
 	ID         string         `xml:"id"`
 	Title      string         `xml:"title"`
@@ -155,6 +161,7 @@ type atomEntry struct {
 	Published  string         `xml:"published"`
 	Updated    string         `xml:"updated"`
 	Categories []atomCategory `xml:"category"`
+	Summary    *atomText      `xml:"summary,omitempty"`
 	Content    atomContent    `xml:"content"`
 	Thumbnail  *mediaThumb    `xml:"media:thumbnail,omitempty"`
 }
@@ -193,6 +200,9 @@ func RenderAtom(ch Channel, items []Item, built time.Time) ([]byte, error) {
 			Published: ts,
 			Updated:   ts,
 			Content:   atomContent{Type: "html", Value: cdata(it.Description)},
+		}
+		if it.Summary != "" {
+			e.Summary = &atomText{Type: "text", Value: it.Summary}
 		}
 		for _, c := range it.Categories {
 			e.Categories = append(e.Categories, atomCategory{Term: c})
