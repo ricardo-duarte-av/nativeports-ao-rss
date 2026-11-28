@@ -1,0 +1,10 @@
+services:
+  nativeports-ao-rss:
+    image: ghcr.io/ricardo-duarte-av/nativeports-ao-rss:latest
+    # build: .   # uncomment to build locally instead of pulling
+    container_name: nativeports-ao-rss
+    restart: unless-stopped
+    ports:
+      - "8080:8080"   # host:container; container port must match `listen` in config.yaml
+    volumes:
+      - ./config.yaml:/config/config.yaml:ro

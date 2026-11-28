@@ -1,0 +1,19 @@
+# IP:PORT the RSS server listens on.
+listen: "0.0.0.0:8080"
+
+# How often to re-check nativeport.com.ao (Go duration: 15m, 1h, 2h30m, ...). Minimum 1m.
+interval: "30m"
+
+# User-Agent sent to nativeport.com.ao.
+user_agent: "nativeports-ao-rss/1.0 (+https://github.com/ricardo-duarte-av/nativeports-ao-rss)"
+
+# How many of the most recently published games go into the feed (15 per site page, max 300).
+max_items: 30
+
+# Optional: public URL of this service (e.g. https://rss.example.com), used for the feeds' self links.
+# public_url: ""
+
+# Site URL, the timezone it stamps uploads in, and per-request timeout. You normally don't need to change these.
+base_url: "https://nativeport.com.ao"
+timezone: "Africa/Luanda"
+timeout: "60s"
